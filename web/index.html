@@ -1,20 +1,351 @@
-<!doctype html><html lang=es><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>McSkin</title>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#17251b">
+<title>McSkin | Creador de skins Minecraft</title>
 <style>
-body{font-family:-apple-system,Helvetica,Arial,sans-serif;background:#16181d;color:#eee;padding:22px;max-width:520px;margin:auto}
-h1{color:#6fd45a}p{color:#aab}
-label.b,button{display:block;width:100%;box-sizing:border-box;padding:16px;margin:12px 0;border:0;border-radius:12px;font-size:18px;text-align:center;background:#6fd45a;color:#10200a;font-weight:700}
-button[disabled]{opacity:.4}input[type=file]{display:none}
-input[type=text]{width:100%;box-sizing:border-box;padding:14px;border-radius:10px;border:1px solid #3a3f4b;background:#20232b;color:#eee;font-size:16px}
-canvas{display:block;margin:auto;width:256px;height:256px;image-rendering:pixelated;background:#262a33}
-</style></head><body>
-<h1>McSkin</h1><p>Convierte tu skin (PNG 64x64 o 128x128) en un paquete de recursos para Minecraft Bedrock.</p>
-<label class=b for=f>1. Elegir skin</label><input id=f type=file accept="image/png">
-<canvas id=c width=64 height=64></canvas>
-<p>Nombre:</p><input id=n type=text maxlength=30>
-<button id=go disabled>2. Crear paquete</button><p id=t></p>
+:root {
+  --bg: #101a13;
+  --panel: #1c2b20;
+  --green: #65c84b;
+  --gold: #e9c65c;
+  --text: #f1f5e9;
+  --muted: #a9b8a2;
+  --border: #405b40;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #101a13;
+  color: var(--text);
+  font-family: Arial, sans-serif;
+}
+.app {
+  width: 100%;
+  max-width: 520px;
+  margin: auto;
+  padding: 0 18px 35px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 0;
+  border-bottom: 2px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 11px; }
+.logo {
+  width: 43px;
+  height: 43px;
+  background: #398b35;
+  border: 3px solid #8bd66c;
+  display: grid;
+  place-items: center;
+  font-size: 25px;
+}
+.brand-name { font-size: 23px; font-weight: 900; }
+.brand-name span { color: var(--green); }
+.version {
+  background: #283b2b;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 6px 9px;
+  font-size: 10px;
+  font-weight: bold;
+}
+.hero { padding: 29px 0 20px; text-align: center; }
+.eyebrow {
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+h1 {
+  margin: 10px 0;
+  font-size: 36px;
+  font-weight: 1000;
+  text-shadow: 3px 4px 0 #000;
+}
+h1 span { color: var(--green); }
+.hero p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.section {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  padding: 17px;
+  margin-top: 15px;
+  box-shadow: 4px 4px 0 #080e0a;
+}
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+.number {
+  background: #398b35;
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: bold;
+}
+h2 {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin: 0;
+}
+.upload-zone {
+  display: block;
+  border: 2px dashed #63865e;
+  background: #142219;
+  padding: 23px 12px;
+  text-align: center;
+  cursor: pointer;
+}
+.upload-icon {
+  width: 54px;
+  height: 54px;
+  background: #2c4930;
+  margin: auto auto 12px;
+  display: grid;
+  place-items: center;
+  font-size: 27px;
+}
+.upload-title { font-size: 14px; font-weight: bold; }
+.upload-subtitle { color: var(--muted); font-size: 11px; margin-top: 7px; }
+input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.formats {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 12px;
+}
+.format {
+  font-size: 10px;
+  background: #293b2b;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+}
+.preview-area {
+  background: #142019;
+  border: 2px solid #344c36;
+  padding: 20px 10px;
+  text-align: center;
+}
+.preview-grid {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 210px;
+  background: #19281e;
+}
+canvas {
+  width: 192px;
+  height: 192px;
+  max-width: 100%;
+  image-rendering: pixelated;
+  background: #263a2a;
+  border: 3px solid #77916e;
+  box-shadow: 5px 5px 0 #080e0a;
+}
+.preview-caption {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.preview-caption strong { color: var(--green); }
+.field-label {
+  display: block;
+  font-size: 11px;
+  font-weight: bold;
+  margin-bottom: 9px;
+}
+.text-input {
+  width: 100%;
+  padding: 14px;
+  background: #111c14;
+  color: white;
+  border: 2px solid #486346;
+  outline: none;
+  border-radius: 0;
+  font-size: 14px;
+}
+.text-input:focus { border-color: var(--green); }
+.text-input::placeholder { color: #748574; }
+.hint {
+  color: var(--muted);
+  font-size: 10px;
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-between;
+}
+.info {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  background: #283a2a;
+  border-left: 3px solid var(--gold);
+  margin-top: 15px;
+}
+.info p {
+  font-size: 11px;
+  color: #c6d3bd;
+  line-height: 1.5;
+  margin: 0;
+}
+.info strong { color: var(--gold); }
+#go {
+  width: 100%;
+  padding: 17px 12px;
+  margin-top: 19px;
+  background: var(--green);
+  border: none;
+  border-bottom: 5px solid #347b2d;
+  color: #10200e;
+  font-size: 14px;
+  font-weight: 1000;
+  cursor: pointer;
+}
+#go:disabled {
+  background: #3a493b;
+  border-bottom-color: #273329;
+  color: #849184;
+  cursor: not-allowed;
+}
+#t {
+  min-height: 18px;
+  margin: 13px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+footer {
+  text-align: center;
+  padding: 26px 0 10px;
+  color: #758575;
+  font-size: 10px;
+  line-height: 1.7;
+}
+footer span { color: var(--green); font-weight: bold; }
+@media (max-width: 360px) {
+  .app { padding-left: 12px; padding-right: 12px; }
+  .section { padding: 13px; }
+  canvas { width: 170px; height: 170px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="brand">
+    <div class="logo">⛏</div>
+    <div class="brand-name">Mc<span>Skin</span></div>
+  </div>
+  <div class="version">BEDROCK EDITION</div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="eyebrow">◆ TU CREATIVIDAD, TU PERSONAJE ◆</div>
+  <h1>CREA TU <span>SKIN</span></h1>
+  <p>Personaliza tu personaje y prepáralo para llevar tu estilo a Minecraft Bedrock en PS4.</p>
+</section>
+
+<section class="section">
+  <div class="section-heading">
+    <div class="number">01</div>
+    <h2>Selecciona tu skin</h2>
+  </div>
+
+  <label for="f" class="upload-zone">
+    <div class="upload-icon">📁</div>
+    <div class="upload-title">¡Elige tu archivo PNG!</div>
+    <div class="upload-subtitle">Toca aquí para buscar tu skin en el dispositivo</div>
+    <div class="formats">
+      <span class="format">PNG</span>
+      <span class="format">64 × 64</span>
+      <span class="format">128 × 128</span>
+    </div>
+  </label>
+  <input type="file" id="f" accept="image/png">
+</section>
+
+<section class="section">
+  <div class="section-heading">
+    <div class="number">02</div>
+    <h2>Vista previa</h2>
+  </div>
+  <div class="preview-area">
+    <div class="preview-grid">
+      <canvas id="c" width="64" height="64"></canvas>
+    </div>
+    <div class="preview-caption">VISTA PIXELADA · <strong id="sz">64 × 64 PX</strong></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-heading">
+    <div class="number">+</div>
+    <h2>Imagen del paquete</h2>
+  </div>
+  <label for="ic" class="upload-zone">
+    <div class="upload-title">Elegir imagen (opcional)</div>
+    <div class="upload-subtitle">Si no eliges una, se usa tu skin</div>
+  </label>
+  <input type="file" id="ic" accept="image/*">
+  <p id="it" class="preview-caption"></p>
+</section>
+
+<section class="section">
+  <div class="section-heading">
+    <div class="number">03</div>
+    <h2>Nombre de tu skin</h2>
+  </div>
+  <label class="field-label" for="n">Nombre del personaje</label>
+  <input class="text-input" type="text" id="n"
+    maxlength="30" placeholder="Ej. GuerreroLegendario">
+  <div class="hint">
+    <span>Elige un nombre único</span>
+    <span>Máximo 30 caracteres</span>
+  </div>
+</section>
+
+<div class="info">
+  <div class="info-icon">💡</div>
+  <p><strong>¡Dato importante!</strong><br>
+  Utiliza una skin PNG compatible de 64 × 64 o 128 × 128 píxeles. La preparación del paquete para Bedrock debe respetar el formato de importación de Minecraft.</p>
+</div>
+
+<button id="go" disabled>⚒ CREAR PAQUETE</button>
+<p id="t" aria-live="polite">Selecciona una skin y escribe su nombre para comenzar.</p>
+</main>
+
+<footer>
+  <span>McSkin</span> · Hecho para los amantes de Minecraft<br>
+  Personaliza. Crea. Construye. 🌱
+</footer>
+
+</div>
 <script>
 var SAMPLES='https://raw.githubusercontent.com/Mojang/bedrock-samples/main/resource_pack/';
-var $=function(i){return document.getElementById(i)},png=null;
+var $=function(i){return document.getElementById(i)},png=null,icon=null;
 
 function cleanName(s){return s.replace(/\.png$/i,'').replace(/[^A-Za-z0-9 _-]/g,'').trim().slice(0,30)||'skin'}
 
@@ -56,14 +387,14 @@ function uuid(){
 // Los archivos de Mojang pueden traer comentarios //
 function parseJson(s){return JSON.parse(s.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,function(m,str){return str||''}))}
 
-function buildPack(name,skin,entityText,renderText){
+function buildPack(name,skin,entityText,renderText,packIcon){
   var ent=parseJson(entityText),ren=parseJson(renderText);
   ent['minecraft:client_entity'].description.textures.mcskin='textures/entity/mcskin';
   var rc=ren.render_controllers;
   Object.keys(rc).forEach(function(k){rc[k].textures=rc[k].textures.map(function(t){return t==='Texture.default'?'Texture.mcskin':t})});
   var manifest={format_version:2,header:{name:'McSkin: '+name,description:'Skin creada con McSkin',uuid:uuid(),version:[1,0,0],min_engine_version:[1,20,0]},
     modules:[{type:'resources',uuid:uuid(),version:[1,0,0]}]};
-  return zip([['manifest.json',JSON.stringify(manifest,null,1)],['pack_icon.png',skin],['textures/entity/mcskin.png',skin],
+  return zip([['manifest.json',JSON.stringify(manifest,null,1)],['pack_icon.png',packIcon||skin],['textures/entity/mcskin.png',skin],
     ['entity/player.entity.json',JSON.stringify(ent)],['render_controllers/player.render_controllers.json',JSON.stringify(ren)]])
 }
 
@@ -74,23 +405,58 @@ $('f').onchange=function(){
   file.arrayBuffer().then(function(a){
     var b=new Uint8Array(a),s=pngSize(b);
     if(!s||s[0]!==s[1]||(s[0]!==64&&s[0]!==128)){$('t').textContent='La skin debe ser un PNG de 64x64 o 128x128.';return}
-    png=b;$('n').value=cleanName(file.name);$('go').disabled=false;$('t').textContent='';
+    png=b;$('sz').textContent=s[0]+' × '+s[0]+' PX';$('n').value=cleanName(file.name);$('go').disabled=false;$('t').textContent='';
     var img=new Image();img.onload=function(){var c=$('c');c.width=c.height=s[0];c.getContext('2d').drawImage(img,0,0)};
     img.src=URL.createObjectURL(file)
   })
 };
 
+// Imagen del paquete: se recorta al centro y se pasa a PNG 256x256
+$('ic').onchange=function(){
+  var file=$('ic').files[0];icon=null;$('it').textContent='';if(!file)return;
+  var img=new Image();
+  img.onload=function(){
+    var c=document.createElement('canvas');c.width=c.height=256;
+    var m=Math.min(img.width,img.height);
+    c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,256,256);
+    c.toBlob(function(b){b.arrayBuffer().then(function(a){icon=new Uint8Array(a);$('it').textContent='Imagen lista: '+file.name})},'image/png')
+  };
+  img.onerror=function(){$('it').textContent='No se pudo leer esa imagen.'};
+  img.src=URL.createObjectURL(file)
+};
+
+// Vista previa para la PS4: el PNG a la izquierda y el personaje de frente a la derecha (RGB crudo 512x256)
+function preview(){
+  var src=$('c'),k=src.width/64,c=document.createElement('canvas');c.width=512;c.height=256;
+  var g=c.getContext('2d');g.fillStyle='#262a33';g.fillRect(0,0,512,256);g.imageSmoothingEnabled=false;
+  g.drawImage(src,0,0,256,256);
+  var slim=src.getContext('2d').getImageData(54*k,20*k,1,1).data[3]===0,a=slim?3:4;
+  function part(sx,sy,w,h,x,y){g.drawImage(src,sx*k,sy*k,w*k,h*k,320+x*8,y*8,w*8,h*8)}
+  [[8,8,8,8,4,0],[20,20,8,12,4,8],[44,20,a,12,4-a,8],[36,52,a,12,12,8],[4,20,4,12,4,20],[20,52,4,12,8,20],
+   [40,8,8,8,4,0],[20,36,8,12,4,8],[44,36,a,12,4-a,8],[52,52,a,12,12,8],[4,36,4,12,4,20],[4,52,4,12,8,20]].forEach(function(p){part.apply(null,p)});
+  var d=g.getImageData(0,0,512,256).data,o=new Uint8Array(512*256*3);
+  for(var i=0,j=0;i<d.length;i+=4){o[j++]=d[i];o[j++]=d[i+1];o[j++]=d[i+2]}
+  return o
+}
+
+function put(file,data){
+  return fetch('/up?name='+encodeURIComponent(file),{method:'PUT',body:data}).then(function(x){
+    if(!x.ok)throw new Error('La PS4 no pudo guardar el archivo')})
+}
+
 $('go').onclick=function(){
   var name=cleanName($('n').value);$('go').disabled=true;$('t').textContent='Creando...';
   Promise.all([get('entity/player.entity.json'),get('render_controllers/player.render_controllers.json')]).then(function(r){
-    var pack=buildPack(name,png,r[0],r[1]);
+    var pack=buildPack(name,png,r[0],r[1],icon);
     // Abierta desde la PS4: se sube. Abierta como archivo o web: se descarga.
     if(window.FROM_PS4){
-      return fetch('/up?name='+encodeURIComponent(name+'.mcpack'),{method:'PUT',body:pack}).then(function(x){
-        if(!x.ok)throw new Error('La PS4 no pudo guardar el archivo');$('t').textContent='Listo. Ya aparece en la PS4.'})
+      return put(name+'.raw',preview()).then(function(){return put(name+'.mcpack',pack)}).then(function(){
+        $('t').textContent='Listo. Ya aparece en la PS4.'})
     }
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack]));a.download=name+'.mcpack';a.click();
     $('t').textContent='Descargado: '+name+'.mcpack'
   }).catch(function(e){$('t').textContent='Error: '+e.message}).then(function(){$('go').disabled=false})
 };
-</script></body></html>
+</script>
+</body>
+</html>

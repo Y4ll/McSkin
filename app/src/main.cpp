@@ -18,6 +18,34 @@ static void status(uint32_t c, const char *s) {
     snprintf(g_status, sizeof(g_status), "%s", s);
 }
 
+#define PV_W 512
+#define PV_H 256
+static uint32_t g_pv[PV_W * PV_H];
+static std::string g_pvName;  // skin cuya vista previa esta cargada
+static bool g_pvOk = false;
+
+static void load_preview() {
+    const std::string &name = g_skins[g_sel];
+    if (name == g_pvName) return;
+    g_pvName = name;
+    g_pvOk = false;
+    char dir[200], path[300];
+    skins_dir(dir, sizeof(dir));
+    snprintf(path, sizeof(path), "%s/%.*s.raw", dir, (int)name.size() - 7, name.c_str());
+    FILE *f = fopen(path, "rb");
+    if (!f) return;
+    int i = 0;
+    unsigned char rgb[3];
+    while (i < PV_W * PV_H && fread(rgb, 1, 3, f) == 3) g_pv[i++] = RGB(rgb[0], rgb[1], rgb[2]);
+    fclose(f);
+    g_pvOk = i == PV_W * PV_H;
+}
+
+static void draw_preview(int x, int y) {
+    for (int yy = 0; yy < PV_H; yy++)
+        for (int xx = 0; xx < PV_W; xx++) fill(x + xx, y + yy, 1, 1, g_pv[yy * PV_W + xx]);
+}
+
 static void add_skin(const char *name, void *) {
     size_t n = strlen(name);
     if (n > 7 && !strcmp(name + n - 7, ".mcpack")) g_skins.push_back(name);
@@ -29,6 +57,7 @@ static void rescan() {
     g_skins.clear();
     plat_listdir(dir, add_skin, NULL);
     std::sort(g_skins.begin(), g_skins.end());
+    g_pvName.clear();
     if (g_sel >= (int)g_skins.size()) g_sel = g_skins.empty() ? 0 : (int)g_skins.size() - 1;
 }
 
@@ -85,8 +114,13 @@ static void draw() {
     if (g_skins.empty()) text(100, 340, "Todavia no hay skins.", 3, dim);
     for (int i = top; i < (int)g_skins.size() && i < top + rows; i++) {
         int y = 320 + (i - top) * 64;
-        fill(100, y, SCREEN_W - 200, 56, i == g_sel ? green : panel);
-        text(130, y + 4, g_skins[i].substr(0, g_skins[i].size() - 7).c_str(), 3, i == g_sel ? bg : text_c, 60);
+        fill(100, y, 1100, 56, i == g_sel ? green : panel);
+        text(130, y + 4, g_skins[i].substr(0, g_skins[i].size() - 7).c_str(), 3, i == g_sel ? bg : text_c, 40);
+    }
+    if (!g_skins.empty()) {
+        load_preview();
+        if (g_pvOk) draw_preview(1280, 320);
+        else text(1280, 320, "Sin vista previa", 3, dim);
     }
     if (g_status[0]) text(100, 930, g_status, 2, g_statusColor);
     if (plat_jb_status() != 0) text(100, 965, "Aviso: sin acceso a las carpetas de Minecraft.", 2, RGB(255, 120, 110));

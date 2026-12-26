@@ -63,7 +63,7 @@ static int hexv(char c) {
     return -1;
 }
 
-// Deja solo letras, numeros, espacio, - y _ (sin rutas) y exige .mcpack
+// Deja solo letras, numeros, espacio, - y _ (sin rutas); extension .mcpack o .raw (vista previa)
 static bool safe_name(const char *q, char *out, size_t cap) {
     char raw[128];
     size_t o = 0;
@@ -73,14 +73,15 @@ static bool safe_name(const char *q, char *out, size_t cap) {
     }
     raw[o] = 0;
     char *dot = strrchr(raw, '.');
-    if (!dot || strcmp(dot, ".mcpack")) return false;
+    if (!dot || (strcmp(dot, ".mcpack") && strcmp(dot, ".raw"))) return false;
+    const char *ext = strcmp(dot, ".raw") ? ".mcpack" : ".raw";
     *dot = 0;
     size_t n = 0;
     for (char *c = raw; *c && n < 30 && n + 8 < cap; c++)
         if ((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == ' ' || *c == '-' || *c == '_')
             out[n++] = *c;
     if (!n) return false;
-    snprintf(out + n, cap - n, ".mcpack");
+    snprintf(out + n, cap - n, "%s", ext);
     return true;
 }
 
@@ -133,7 +134,7 @@ static void serve_client(int fd) {
             if (!cl) cl = strstr(buf, "content-length:");
             long total = cl && cl < end ? strtol(cl + 15, NULL, 10) : 0;
             if (total > 0 && total <= SRV_MAX_BYTES && save_body(fd, name, buf + body, have - body, total)) {
-                g_received++;
+                if (strstr(name, ".mcpack")) g_received++;
                 reply(fd, 200, "text/plain", "ok", 2);
             } else reply(fd, 500, "text/plain", "error", 5);
         } else reply(fd, 404, "text/plain", "no", 2);
