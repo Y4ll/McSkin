@@ -37,7 +37,7 @@ static void load_preview() {
     if (!f) return;
     int i = 0;
     unsigned char rgb[3];
-    while (i < PV_W * PV_H && fread(rgb, 1, 3, f) == 3) g_pv[i++] = RGB(rgb[0], rgb[1], rgb[2]);
+    while (i < PV_W * PV_H && fread(rgb, 1, 3, f) == 3) g_pv[i++] = (rgb[0] == 38 && rgb[1] == 42 && rgb[2] == 51) ? RGB(255, 255, 255) : RGB(rgb[0], rgb[1], rgb[2]);
     fclose(f);
     g_pvOk = i == PV_W * PV_H;
 }
@@ -82,7 +82,7 @@ static void apply(bool install) {
     if (g_skins.empty()) return;
     McTargets t;
     if (!mc_detect(&t)) {
-        status(RGB(255, 120, 110), "Abre Minecraft primero, sin cerrarlo vuelve a McSkin.");
+        status(RGB(190, 20, 20), "Abre Minecraft primero, sin cerrarlo vuelve a McSkin.");
         return;
     }
     char dir[200], src[300], dst[460];
@@ -93,8 +93,8 @@ static void apply(bool install) {
         snprintf(dst, sizeof(dst), "%s/resource_packs/mcskin_%s", t.path[i], g_skins[g_sel].c_str());
         if (install ? copy_file(src, dst) : remove(dst) == 0) done++;
     }
-    if (!done) status(RGB(255, 120, 110), install ? "No se pudo copiar el paquete." : "Ese paquete no estaba instalado.");
-    else status(RGB(111, 212, 90), install ? "Instalado. Cierra Minecraft, abrelo de nuevo y activalo en Ajustes > Recursos globales."
+    if (!done) status(RGB(190, 20, 20), install ? "No se pudo copiar el paquete." : "Ese paquete no estaba instalado.");
+    else status(RGB(20, 120, 30), install ? "Instalado. Cierra Minecraft, abrelo de nuevo y activalo en Ajustes > Recursos globales."
                                            : "Quitado de Minecraft.");
 }
 
@@ -111,54 +111,104 @@ static void delete_skin() {
         if (remove(dst) == 0) removed++;
     }
     snprintf(path, sizeof(path), "%s/%s", dir, name.c_str());
-    if (remove(path) != 0) { status(RGB(255, 120, 110), "No se pudo borrar la skin."); return; }
+    if (remove(path) != 0) { status(RGB(190, 20, 20), "No se pudo borrar la skin."); return; }
     snprintf(path, sizeof(path), "%s/%.*s.raw", dir, (int)name.size() - 7, name.c_str());
     remove(path);
     rescan();
-    if (removed) status(RGB(111, 212, 90), "Skin borrada de McSkin y de Minecraft.");
-    else if (open) status(RGB(111, 212, 90), "Skin borrada de McSkin.");
-    else status(RGB(111, 212, 90), "Skin borrada de McSkin. Si la instalaste, sigue en Minecraft.");
+    if (removed) status(RGB(20, 120, 30), "Skin borrada de McSkin y de Minecraft.");
+    else if (open) status(RGB(20, 120, 30), "Skin borrada de McSkin.");
+    else status(RGB(20, 120, 30), "Skin borrada de McSkin. Si la instalaste, sigue en Minecraft.");
+}
+
+#ifndef WALL_PATH
+#define WALL_PATH "/app0/Media/wall.bin"
+#endif
+static unsigned char *g_wall = NULL;  // fondo en grises, 1920x1080
+
+static void load_wall() {
+    FILE *f = fopen(WALL_PATH, "rb");
+    if (!f) return;
+    const size_t n = (size_t)SCREEN_W * SCREEN_H;
+    g_wall = (unsigned char *)malloc(n);
+    if (g_wall && fread(g_wall, 1, n, f) != n) { free(g_wall); g_wall = NULL; }
+    fclose(f);
+}
+
+static void draw_wall() {
+    if (!g_wall) { fill(0, 0, SCREEN_W, SCREEN_H, RGB(255, 255, 255)); return; }
+    for (size_t i = 0; i < (size_t)SCREEN_W * SCREEN_H; i++) FB[i] = RGB(g_wall[i], g_wall[i], g_wall[i]);
+}
+
+// Texto partido en lineas cortas para no pisar el dibujo del fondo. Devuelve la siguiente y.
+static int text_wrap(int x, int y, const char *s, uint32_t c) {
+    const int cols = 66;
+    while (*s) {
+        int n = (int)strlen(s);
+        if (n > cols) {
+            n = cols;
+            while (n > 0 && s[n] != ' ') n--;
+            if (!n) n = cols;
+        }
+        char line[80];
+        snprintf(line, sizeof(line), "%.*s", n, s);
+        text(x, y, line, 2, c);
+        y += 36;
+        s += n;
+        while (*s == ' ') s++;
+    }
+    return y;
+}
+
+// Cuadro blanco con borde negro
+static void box(int x, int y, int w, int h, uint32_t inside) {
+    fill(x, y, w, h, RGB(0, 0, 0));
+    fill(x + 3, y + 3, w - 6, h - 6, inside);
 }
 
 static void draw() {
-    const uint32_t bg = RGB(22, 24, 29), panel = RGB(38, 42, 51), text_c = RGB(238, 238, 238),
-                   dim = RGB(170, 175, 190), green = RGB(111, 212, 90);
+    const uint32_t white = RGB(255, 255, 255), black = RGB(0, 0, 0), dim = RGB(90, 90, 90),
+                   green = RGB(20, 120, 30), red = RGB(190, 20, 20), orange = RGB(160, 90, 0);
     gfx_begin();
-    fill(0, 0, SCREEN_W, SCREEN_H, bg);
-    text(100, 60, "McSkin", 6, green);
+    draw_wall();
+    text(100, 60, "McSkin", 6, black);
     text(400, 110, "version " APP_VERSION, 2, dim);
     char s[200];
     if (g_port) snprintf(s, sizeof(s), "En el telefono abre:  http://%s:%d", g_ip, (int)g_port);
     else snprintf(s, sizeof(s), "Abriendo el servidor...");
-    text(100, 190, s, 3, text_c);
+    text(100, 180, s, 3, black);
     snprintf(s, sizeof(s), "PIN: %s   (misma red wifi)", g_pin);
-    text(100, 250, s, 3, green);
+    text(100, 245, s, 3, black);
 
-    const int rows = 9;
+    const int rows = 8;
     int top = g_sel >= rows ? g_sel - rows + 1 : 0;
     if (g_skins.empty()) text(100, 340, "Todavia no hay skins.", 3, dim);
     for (int i = top; i < (int)g_skins.size() && i < top + rows; i++) {
         int y = 320 + (i - top) * 64;
-        fill(100, y, 1100, 56, i == g_sel ? green : panel);
-        text(130, y + 4, g_skins[i].substr(0, g_skins[i].size() - 7).c_str(), 3, i == g_sel ? bg : text_c, 40);
+        box(100, y, 540, 56, i == g_sel ? black : white);
+        text(120, y + 4, g_skins[i].substr(0, g_skins[i].size() - 7).c_str(), 3, i == g_sel ? white : black, 20);
     }
     if (!g_skins.empty()) {
         load_preview();
-        if (g_pvOk) draw_preview(1280, 320);
-        else text(1280, 320, "Sin vista previa", 3, dim);
+        box(674, 320, PV_W + 12, PV_H + 12, white);
+        if (g_pvOk) draw_preview(680, 326);
+        else text(720, 430, "Sin vista previa", 3, dim);
     }
-    if (g_status[0]) text(100, 930, g_status, 2, g_statusColor);
+
+    int y = 850;
     {
         std::lock_guard<std::mutex> lk(g_updMx);
-        if (g_updMsg[0]) text(100, 895, g_updMsg, 2, RGB(255, 200, 80));
+        if (g_updMsg[0]) y = text_wrap(100, y, g_updMsg, orange);
     }
-    if (plat_jb_status() != 0) text(100, 965, "Aviso: sin acceso a las carpetas de Minecraft.", 2, RGB(255, 120, 110));
-    text(100, 1020, "X: instalar   Cuadrado: quitar de Minecraft   Triangulo: borrar skin   L3: actualizar", 2, dim);
+    if (g_status[0]) y = text_wrap(100, y, g_status, g_statusColor);
+    if (plat_jb_status() != 0) text_wrap(100, y, "Aviso: sin acceso a las carpetas de Minecraft.", red);
+    text(100, 990, "X: instalar   Cuadrado: quitar de Minecraft", 2, black);
+    text(100, 1030, "Triangulo: borrar skin   L3: actualizar", 2, black);
     plat_present();
 }
 
 int main() {
     if (!plat_init()) return 1;
+    load_wall();
     server_start();
     rescan();
     upd_start(true);
@@ -171,13 +221,13 @@ int main() {
         if (g_received.load() != seen) {
             seen = g_received.load();
             rescan();
-            status(RGB(111, 212, 90), "Skin recibida.");
+            status(RGB(20, 120, 30), "Skin recibida.");
         }
         int n = (int)g_skins.size();
         if (confirm && (p & ~BTN_TRIANGLE)) { confirm = false; status(0, ""); }
         if ((p & BTN_TRIANGLE) && n) {
             if (confirm) delete_skin();
-            else status(RGB(255, 200, 80), "Pulsa Triangulo otra vez para borrar esta skin.");
+            else status(RGB(160, 90, 0), "Pulsa Triangulo otra vez para borrar esta skin.");
             confirm = !confirm;
             n = (int)g_skins.size();
         }
