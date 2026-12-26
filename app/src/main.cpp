@@ -201,6 +201,7 @@ int main() {
     if (!plat_init()) return 1;
     server_start();
     rescan();
+    upd_clean();
     upd_start(true);
     uint32_t prev = 0;
     int seen = 0;

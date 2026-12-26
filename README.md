@@ -15,6 +15,8 @@ Basada en [McStore](https://github.com/Y4ll/Store-Mods-Ps4) por Y4ll.
 
 **L3** busca una versión nueva y la descarga a `/data/pkg`.
 
+Al abrir la versión nueva, la app borra de `/data/pkg` el PKG ya instalado.
+
 **Cuadrado** quita el paquete de Minecraft. **Triángulo** (dos veces) borra la skin de la app.
 
 Tras instalar, cierra Minecraft y ábrelo de nuevo para ver el paquete.

@@ -66,10 +66,29 @@ static void upd_check(bool silent) {
     } else if (!silent) upd_say("McSkin %s esta al dia.", APP_VERSION);
 }
 
+#ifndef UPD_PKG_DIR
+#define UPD_PKG_DIR "/data/pkg"
+#endif
+
+// Al abrir: borra de /data/pkg los PKG de McSkin que ya estan instalados (misma version o anterior),
+// para que no queden en Package Installer. No toca archivos de otras apps.
+static void upd_clean_cb(const char *name, void *) {
+    int a = 0, b = 0, end = 0;
+    if (sscanf(name, "McSkin-%d.%d.pkg%n", &a, &b, &end) != 2 || end == 0) return;
+    if (name[end] && strcmp(name + end, ".part")) return;
+    char ver[24], path[300];
+    snprintf(ver, sizeof(ver), "%d.%d", a, b);
+    if (!name[end] && upd_newer(ver)) return;  // descargada pero aun sin instalar
+    snprintf(path, sizeof(path), "%s/%s", UPD_PKG_DIR, name);
+    remove(path);
+}
+
+static void upd_clean() { plat_listdir(UPD_PKG_DIR, upd_clean_cb, NULL); }
+
 static void upd_download() {
     char path[80], part[90], err[120] = "";
-    mkdir("/data/pkg", 0777);
-    snprintf(path, sizeof(path), "/data/pkg/McSkin-%s.pkg", g_updVer);
+    mkdir(UPD_PKG_DIR, 0777);
+    snprintf(path, sizeof(path), UPD_PKG_DIR "/McSkin-%s.pkg", g_updVer);
     snprintf(part, sizeof(part), "%s.part", path);
     FILE *f = fopen(part, "wb");
     if (!f) { upd_say("%s", "No se pudo escribir en /data/pkg."); return; }
