@@ -1,0 +1,47 @@
+name: Build PKG
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["McSkin.pkg", "**.md"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OO_PS4_TOOLCHAIN: ${{ github.workspace }}/oo-toolchain
+      DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar compilador
+        run: sudo apt-get update && sudo apt-get install -y clang lld libicu-dev libssl-dev
+      - name: Descargar OpenOrbis
+        run: |
+          mkdir -p dl "$OO_PS4_TOOLCHAIN"
+          gh release download --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern '*.tar.gz' --dir dl
+          tar -xzf dl/*.tar.gz -C "$OO_PS4_TOOLCHAIN"
+          if [ ! -f "$OO_PS4_TOOLCHAIN/link.x" ]; then
+            inner=$(dirname "$(find "$OO_PS4_TOOLCHAIN" -name link.x | head -1)")
+            cp -a "$inner"/. "$OO_PS4_TOOLCHAIN"/
+          fi
+          chmod +x "$OO_PS4_TOOLCHAIN"/bin/linux/* || true
+      - name: Compilar PKG
+        run: |
+          python3 tools/embed_web.py
+          make -C app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: McSkin-PKG
+          path: app/*.pkg
+      - name: Publicar McSkin.pkg en el repo
+        if: github.ref == 'refs/heads/main'
+        run: |
+          cp app/*.pkg McSkin.pkg
+          git config user.name "McSkin build"
+          git config user.email "actions@users.noreply.github.com"
+          git add McSkin.pkg
+          git commit -m "PKG (automatico)" || exit 0
+          git pull --rebase origin main || true
+          git push origin HEAD:main

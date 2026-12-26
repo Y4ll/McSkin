@@ -1,0 +1,10 @@
+McSkin - por Y4ll (https://github.com/Y4ll/McSkin)
+
+Basado en McStore por Y4ll (https://github.com/Y4ll/Store-Mods-Ps4), licencia MIT.
+Version modificada: capa de PS4, dibujo, deteccion de Minecraft y compilacion vienen de McStore.
+
+app/Media/jb.prx: metodo de Homebrew Store (LightningMods/PS4-Store, GPLv3).
+
+Los paquetes de skin se generan en tu telefono a partir de dos archivos que se descargan de
+https://github.com/Mojang/bedrock-samples (propiedad de Mojang/Microsoft; no se incluyen en este repo).
+Proyecto de aficionado, sin afiliacion con Mojang, Microsoft ni Sony.

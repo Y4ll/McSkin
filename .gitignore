@@ -1,0 +1,11 @@
+app/build/
+app/eboot.bin
+app/pkg.gp4
+app/sce_sys/param.sfo
+app/sce_module/
+app/sce_sys/about/right.sprx
+app/*.pkg
+app/src/page.h
+oo-toolchain/
+dl/
+__pycache__/

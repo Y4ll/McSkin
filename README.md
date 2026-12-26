@@ -1,0 +1,22 @@
+# McSkin para PS4
+
+App homebrew (PKG) para PS4 con jailbreak: sube tu skin desde el telefono e instalala en Minecraft Bedrock.
+Basada en [McStore](https://github.com/Y4ll/Store-Mods-Ps4) por Y4ll.
+
+**Estado: experimental. No probada en una consola.**
+
+## Uso
+1. Instala `McSkin.pkg` en la PS4.
+2. Abre Minecraft y, sin cerrarlo, abre McSkin.
+3. En el telefono (misma wifi) abre la direccion que muestra la app, elige tu PNG (64x64 o 128x128) y toca **Crear paquete**.
+4. En la PS4 elige la skin y pulsa **X**.
+5. En Minecraft activa el paquete en Ajustes > Recursos globales (quiza haya que reiniciar el juego).
+6. En el Vestidor usa Steve o Alex, segun los brazos de tu skin.
+
+**Cuadrado** quita el paquete de Minecraft.
+
+## Limitacion
+El paquete cambia el modelo de jugador en tu pantalla: los demas jugadores que veas tambien tendran tu skin.
+
+## Probar sin el PKG
+Abre `web/index.html` en el telefono (con internet): descarga el `.mcpack`, que puedes subir con McStore.

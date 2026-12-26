@@ -1,0 +1,96 @@
+<!doctype html><html lang=es><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>McSkin</title>
+<style>
+body{font-family:-apple-system,Helvetica,Arial,sans-serif;background:#16181d;color:#eee;padding:22px;max-width:520px;margin:auto}
+h1{color:#6fd45a}p{color:#aab}
+label.b,button{display:block;width:100%;box-sizing:border-box;padding:16px;margin:12px 0;border:0;border-radius:12px;font-size:18px;text-align:center;background:#6fd45a;color:#10200a;font-weight:700}
+button[disabled]{opacity:.4}input[type=file]{display:none}
+input[type=text]{width:100%;box-sizing:border-box;padding:14px;border-radius:10px;border:1px solid #3a3f4b;background:#20232b;color:#eee;font-size:16px}
+canvas{display:block;margin:auto;width:256px;height:256px;image-rendering:pixelated;background:#262a33}
+</style></head><body>
+<h1>McSkin</h1><p>Convierte tu skin (PNG 64x64 o 128x128) en un paquete de recursos para Minecraft Bedrock.</p>
+<label class=b for=f>1. Elegir skin</label><input id=f type=file accept="image/png">
+<canvas id=c width=64 height=64></canvas>
+<p>Nombre:</p><input id=n type=text maxlength=30>
+<button id=go disabled>2. Crear paquete</button><p id=t></p>
+<script>
+var SAMPLES='https://raw.githubusercontent.com/Mojang/bedrock-samples/main/resource_pack/';
+var $=function(i){return document.getElementById(i)},png=null;
+
+function cleanName(s){return s.replace(/\.png$/i,'').replace(/[^A-Za-z0-9 _-]/g,'').trim().slice(0,30)||'skin'}
+
+function pngSize(b){
+  var sig=[137,80,78,71,13,10,26,10];
+  for(var i=0;i<8;i++)if(b[i]!==sig[i])return null;
+  var v=new DataView(b.buffer,b.byteOffset);return [v.getUint32(16),v.getUint32(20)]
+}
+
+function crc32(b){
+  var c=-1;for(var i=0;i<b.length;i++){c^=b[i];for(var k=0;k<8;k++)c=(c>>>1)^(0xEDB88320&-(c&1))}
+  return (c^-1)>>>0
+}
+
+// ZIP sin compresion (un .mcpack es un zip)
+function zip(files){
+  var enc=new TextEncoder(),out=[],cen=[],off=0,cenLen=0;
+  function rec(n){var a=new Uint8Array(n);return [a,new DataView(a.buffer)]}
+  files.forEach(function(f){
+    var name=enc.encode(f[0]),data=typeof f[1]==='string'?enc.encode(f[1]):f[1],crc=crc32(data);
+    var l=rec(30),v=l[1];v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint32(14,crc,true);
+    v.setUint32(18,data.length,true);v.setUint32(22,data.length,true);v.setUint16(26,name.length,true);
+    var h=rec(46),w=h[1];w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint32(16,crc,true);
+    w.setUint32(20,data.length,true);w.setUint32(24,data.length,true);w.setUint16(28,name.length,true);w.setUint32(42,off,true);
+    out.push(l[0],name,data);cen.push(h[0],name);off+=30+name.length+data.length;cenLen+=46+name.length
+  });
+  var e=rec(22),v=e[1];v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);
+  v.setUint32(12,cenLen,true);v.setUint32(16,off,true);
+  var parts=out.concat(cen,[e[0]]),len=parts.reduce(function(s,p){return s+p.length},0),all=new Uint8Array(len),p=0;
+  parts.forEach(function(x){all.set(x,p);p+=x.length});return all
+}
+
+function uuid(){
+  var b=new Uint8Array(16);crypto.getRandomValues(b);b[6]=b[6]&15|64;b[8]=b[8]&63|128;
+  var h=Array.from(b,function(x){return (x+256).toString(16).slice(1)}).join('');
+  return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)
+}
+
+// Los archivos de Mojang pueden traer comentarios //
+function parseJson(s){return JSON.parse(s.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,function(m,str){return str||''}))}
+
+function buildPack(name,skin,entityText,renderText){
+  var ent=parseJson(entityText),ren=parseJson(renderText);
+  ent['minecraft:client_entity'].description.textures.mcskin='textures/entity/mcskin';
+  var rc=ren.render_controllers;
+  Object.keys(rc).forEach(function(k){rc[k].textures=rc[k].textures.map(function(t){return t==='Texture.default'?'Texture.mcskin':t})});
+  var manifest={format_version:2,header:{name:'McSkin: '+name,description:'Skin creada con McSkin',uuid:uuid(),version:[1,0,0],min_engine_version:[1,20,0]},
+    modules:[{type:'resources',uuid:uuid(),version:[1,0,0]}]};
+  return zip([['manifest.json',JSON.stringify(manifest,null,1)],['pack_icon.png',skin],['textures/entity/mcskin.png',skin],
+    ['entity/player.entity.json',JSON.stringify(ent)],['render_controllers/player.render_controllers.json',JSON.stringify(ren)]])
+}
+
+function get(p){return fetch(SAMPLES+p).then(function(r){if(!r.ok)throw new Error('No se pudo descargar '+p);return r.text()})}
+
+$('f').onchange=function(){
+  var file=$('f').files[0];if(!file)return;png=null;$('go').disabled=true;
+  file.arrayBuffer().then(function(a){
+    var b=new Uint8Array(a),s=pngSize(b);
+    if(!s||s[0]!==s[1]||(s[0]!==64&&s[0]!==128)){$('t').textContent='La skin debe ser un PNG de 64x64 o 128x128.';return}
+    png=b;$('n').value=cleanName(file.name);$('go').disabled=false;$('t').textContent='';
+    var img=new Image();img.onload=function(){var c=$('c');c.width=c.height=s[0];c.getContext('2d').drawImage(img,0,0)};
+    img.src=URL.createObjectURL(file)
+  })
+};
+
+$('go').onclick=function(){
+  var name=cleanName($('n').value);$('go').disabled=true;$('t').textContent='Creando...';
+  Promise.all([get('entity/player.entity.json'),get('render_controllers/player.render_controllers.json')]).then(function(r){
+    var pack=buildPack(name,png,r[0],r[1]);
+    // Abierta desde la PS4: se sube. Abierta como archivo o web: se descarga.
+    if(window.FROM_PS4){
+      return fetch('/up?name='+encodeURIComponent(name+'.mcpack'),{method:'PUT',body:pack}).then(function(x){
+        if(!x.ok)throw new Error('La PS4 no pudo guardar el archivo');$('t').textContent='Listo. Ya aparece en la PS4.'})
+    }
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack]));a.download=name+'.mcpack';a.click();
+    $('t').textContent='Descargado: '+name+'.mcpack'
+  }).catch(function(e){$('t').textContent='Error: '+e.message}).then(function(){$('go').disabled=false})
+};
+</script></body></html>
