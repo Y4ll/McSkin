@@ -8,6 +8,7 @@
 #include "mcpath.h"
 #include "server.h"
 #include "update.h"
+#include "wall.h"
 
 static std::vector<std::string> g_skins;
 static int g_sel = 0;
@@ -120,23 +121,13 @@ static void delete_skin() {
     else status(RGB(20, 120, 30), "Skin borrada de McSkin. Si la instalaste, sigue en Minecraft.");
 }
 
-#ifndef WALL_PATH
-#define WALL_PATH "/app0/Media/wall.bin"
-#endif
-static unsigned char *g_wall = NULL;  // fondo en grises, 1920x1080
-
-static void load_wall() {
-    FILE *f = fopen(WALL_PATH, "rb");
-    if (!f) return;
-    const size_t n = (size_t)SCREEN_W * SCREEN_H;
-    g_wall = (unsigned char *)malloc(n);
-    if (g_wall && fread(g_wall, 1, n, f) != n) { free(g_wall); g_wall = NULL; }
-    fclose(f);
-}
-
 static void draw_wall() {
-    if (!g_wall) { fill(0, 0, SCREEN_W, SCREEN_H, RGB(255, 255, 255)); return; }
-    for (size_t i = 0; i < (size_t)SCREEN_W * SCREEN_H; i++) FB[i] = RGB(g_wall[i], g_wall[i], g_wall[i]);
+    size_t p = 0;
+    const size_t total = (size_t)SCREEN_W * SCREEN_H;
+    for (size_t i = 0; i + 1 < sizeof(WALL_RLE) && p < total; i += 2) {
+        const uint32_t c = RGB(WALL_RLE[i + 1], WALL_RLE[i + 1], WALL_RLE[i + 1]);
+        for (int n = WALL_RLE[i]; n > 0 && p < total; n--) FB[p++] = c;
+    }
 }
 
 // Texto partido en lineas cortas para no pisar el dibujo del fondo. Devuelve la siguiente y.
@@ -208,7 +199,6 @@ static void draw() {
 
 int main() {
     if (!plat_init()) return 1;
-    load_wall();
     server_start();
     rescan();
     upd_start(true);
