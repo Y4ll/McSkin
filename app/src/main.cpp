@@ -131,7 +131,8 @@ static void draw() {
     if (g_port) snprintf(s, sizeof(s), "En el telefono abre:  http://%s:%d", g_ip, (int)g_port);
     else snprintf(s, sizeof(s), "Abriendo el servidor...");
     text(100, 190, s, 3, text_c);
-    text(100, 250, "Misma red wifi. Elige tu PNG y toca Crear paquete.", 2, dim);
+    snprintf(s, sizeof(s), "PIN: %s   (misma red wifi)", g_pin);
+    text(100, 250, s, 3, green);
 
     const int rows = 9;
     int top = g_sel >= rows ? g_sel - rows + 1 : 0;

@@ -19,6 +19,12 @@ Basada en [McStore](https://github.com/Y4ll/Store-Mods-Ps4) por Y4ll.
 
 Tras instalar, cierra Minecraft y ábrelo de nuevo para ver el paquete.
 
+## Seguridad
+
+- Para subir hace falta el PIN de 6 cifras de la pantalla; tras 5 fallos se bloquea 1 minuto.
+- Máximo 4 MB por archivo y 50 skins.
+- La página va por HTTP dentro de tu red. La descarga de actualizaciones usa HTTPS pero **no verifica el certificado** (igual que McStore).
+
 ## Limitacion
 El paquete cambia el modelo de jugador en tu pantalla: los demas jugadores que veas tambien tendran tu skin.
 

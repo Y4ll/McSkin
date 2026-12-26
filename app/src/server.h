@@ -22,6 +22,30 @@ static std::atomic<int> g_received(0);
 static std::atomic<int> g_port(0);
 static char g_ip[24] = "?";
 
+#define SRV_MAX_SKINS 50
+
+// PIN nuevo cada vez que se abre la app; solo se ve en la pantalla de la PS4.
+static char g_pin[8] = "0000";
+static int g_fails = 0;
+static uint64_t g_lockUntil = 0;
+
+static void make_pin() {
+    uint32_t r = 0;
+    FILE *f = fopen("/dev/urandom", "rb");
+    if (!f || fread(&r, sizeof(r), 1, f) != 1) r = (uint32_t)plat_ms() * 2654435761u;
+    if (f) fclose(f);
+    snprintf(g_pin, sizeof(g_pin), "%06u", (unsigned)(r % 1000000u));
+}
+
+// 200 = correcto, 403 = PIN malo, 429 = demasiados intentos (espera 60 s)
+static int check_pin(const char *line) {
+    if (plat_ms() < g_lockUntil) return 429;
+    const char *p = strstr(line, "&pin=");
+    if (p && !strncmp(p + 5, g_pin, 6) && p[11] == ' ') { g_fails = 0; return 200; }
+    if (++g_fails >= 5) { g_fails = 0; g_lockUntil = plat_ms() + 60000; }
+    return 403;
+}
+
 static void find_ip() {
     int fd = socket(AF_INET, SOCK_DGRAM, 0);
     if (fd < 0) return;
@@ -49,8 +73,11 @@ static void send_bytes(int fd, const void *p, size_t n) {
 }
 
 static void reply(int fd, int code, const char *type, const void *body, size_t len) {
-    char h[200];
-    int n = snprintf(h, sizeof(h), "HTTP/1.0 %d %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nConnection: close\r\n\r\n",
+    char h[600];
+    int n = snprintf(h, sizeof(h), "HTTP/1.0 %d %s\r\nContent-Type: %s\r\nContent-Length: %d\r\nConnection: close\r\n"
+                     "X-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\n"
+                     "Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                     "img-src blob: data:; connect-src 'self' https://raw.githubusercontent.com; frame-ancestors 'none'\r\n\r\n",
                      code, code == 200 ? "OK" : "ERR", type, (int)len);
     send_bytes(fd, h, (size_t)n);
     send_bytes(fd, body, len);
@@ -67,7 +94,7 @@ static int hexv(char c) {
 static bool safe_name(const char *q, char *out, size_t cap) {
     char raw[128];
     size_t o = 0;
-    for (; *q && *q != ' ' && o + 1 < sizeof(raw); q++) {
+    for (; *q && *q != ' ' && *q != '&' && o + 1 < sizeof(raw); q++) {
         if (*q == '%' && hexv(q[1]) >= 0 && hexv(q[2]) >= 0) { raw[o++] = (char)(hexv(q[1]) * 16 + hexv(q[2])); q += 2; }
         else raw[o++] = *q;
     }
@@ -87,6 +114,21 @@ static bool safe_name(const char *q, char *out, size_t cap) {
 
 static void skins_dir(char *out, size_t cap) { snprintf(out, cap, "%s/skins", plat_data_dir()); }
 
+static void count_cb(const char *name, void *ctx) {
+    if (strstr(name, ".mcpack")) (*(int *)ctx)++;
+}
+static bool room_for(const char *name) {
+    char dir[200], path[300];
+    skins_dir(dir, sizeof(dir));
+    snprintf(path, sizeof(path), "%s/%s", dir, name);
+    bool d = false;
+    long sz = 0;
+    if (plat_stat(path, &d, &sz)) return true;  // reemplazar una que ya existe
+    int n = 0;
+    plat_listdir(dir, count_cb, &n);
+    return n < SRV_MAX_SKINS;
+}
+
 static bool save_body(int fd, const char *name, const char *first, long have, long total) {
     char dir[200], part[300], fin[300];
     mkdir(plat_data_dir(), 0777);
@@ -105,6 +147,13 @@ static bool save_body(int fd, const char *name, const char *first, long have, lo
         else { ok = fwrite(buf, 1, (size_t)r, f) == (size_t)r; have += r; }
     }
     if (fclose(f) != 0) ok = false;
+    // el contenido debe coincidir con la extension
+    if (ok && strstr(name, ".mcpack")) {
+        char magic[4] = {0};
+        FILE *c = fopen(part, "rb");
+        ok = c && fread(magic, 1, 4, c) == 4 && !memcmp(magic, "PK\3\4", 4);
+        if (c) fclose(c);
+    } else if (ok) ok = total == 512L * 256L * 3L;
     if (ok) { remove(fin); ok = rename(part, fin) == 0; }
     if (!ok) remove(part);
     return ok;
@@ -133,7 +182,13 @@ static void serve_client(int fd) {
             const char *cl = strstr(buf, "Content-Length:");
             if (!cl) cl = strstr(buf, "content-length:");
             long total = cl && cl < end ? strtol(cl + 15, NULL, 10) : 0;
-            if (total > 0 && total <= SRV_MAX_BYTES && save_body(fd, name, buf + body, have - body, total)) {
+            char *eol = strstr(buf, "\r\n");
+            *eol = 0;
+            int auth = check_pin(buf);
+            *eol = '\r';
+            if (auth != 200) {
+                reply(fd, auth, "text/plain", "pin", 3);
+            } else if (total > 0 && total <= SRV_MAX_BYTES && room_for(name) && save_body(fd, name, buf + body, have - body, total)) {
                 if (strstr(name, ".mcpack")) g_received++;
                 reply(fd, 200, "text/plain", "ok", 2);
             } else reply(fd, 500, "text/plain", "error", 5);
@@ -161,6 +216,7 @@ static void server_loop() {
 }
 
 static void server_start() {
+    make_pin();
     find_ip();
     std::thread(server_loop).detach();
 }

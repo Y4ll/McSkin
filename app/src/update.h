@@ -75,6 +75,13 @@ static void upd_download() {
     if (!f) { upd_say("%s", "No se pudo escribir en /data/pkg."); return; }
     bool ok = plat_https_get(UPD_BASE "McSkin.pkg", NULL, NULL, 0, f, upd_progress, NULL, err, sizeof(err)) == 200;
     if (fclose(f) != 0) ok = false;
+    if (ok) {  // debe ser un PKG de PS4 (empieza por 7F 'CNT')
+        char magic[4] = {0};
+        FILE *c = fopen(part, "rb");
+        ok = c && fread(magic, 1, 4, c) == 4 && !memcmp(magic, "\x7F" "CNT", 4);
+        if (c) fclose(c);
+        if (!ok) snprintf(err, sizeof(err), "el archivo no es un PKG");
+    }
     if (ok) { remove(path); ok = rename(part, path) == 0; }
     if (!ok) { remove(part); upd_say("Fallo la descarga: %s", err); return; }
     g_updReady = false;

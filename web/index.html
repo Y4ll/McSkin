@@ -440,8 +440,18 @@ function preview(){
 }
 
 function put(file,data){
-  return fetch('/up?name='+encodeURIComponent(file),{method:'PUT',body:data}).then(function(x){
+  return fetch('/up?name='+encodeURIComponent(file)+'&pin='+encodeURIComponent($('pin').value.trim()),{method:'PUT',body:data}).then(function(x){
+    if(x.status===403)throw new Error('PIN incorrecto. Mira el que sale en la PS4.');
+    if(x.status===429)throw new Error('Demasiados intentos. Espera 1 minuto.');
     if(!x.ok)throw new Error('La PS4 no pudo guardar el archivo')})
+}
+
+// Abierta desde la PS4: pide el PIN que sale en la pantalla
+if(window.FROM_PS4){
+  var pin=document.createElement('input');
+  pin.id='pin';pin.className='text-input';pin.type='text';pin.inputMode='numeric';pin.maxLength=6;
+  pin.placeholder='PIN de 6 cifras (sale en la PS4)';pin.style.marginTop='15px';
+  $('go').parentNode.insertBefore(pin,$('go'))
 }
 
 $('go').onclick=function(){
