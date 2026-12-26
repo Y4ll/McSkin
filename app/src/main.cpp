@@ -93,8 +93,30 @@ static void apply(bool install) {
         if (install ? copy_file(src, dst) : remove(dst) == 0) done++;
     }
     if (!done) status(RGB(255, 120, 110), install ? "No se pudo copiar el paquete." : "Ese paquete no estaba instalado.");
-    else status(RGB(111, 212, 90), install ? "Instalado. Activalo en Minecraft > Ajustes > Recursos globales."
+    else status(RGB(111, 212, 90), install ? "Instalado. Cierra Minecraft, abrelo de nuevo y activalo en Ajustes > Recursos globales."
                                            : "Quitado de Minecraft.");
+}
+
+// Borra la skin elegida (paquete y vista previa) y, si Minecraft esta abierto, tambien su copia.
+static void delete_skin() {
+    const std::string name = g_skins[g_sel];
+    char dir[200], path[300], dst[460];
+    skins_dir(dir, sizeof(dir));
+    McTargets t;
+    int removed = 0;
+    bool open = mc_detect(&t) > 0;
+    for (int i = 0; i < t.n; i++) {
+        snprintf(dst, sizeof(dst), "%s/resource_packs/mcskin_%s", t.path[i], name.c_str());
+        if (remove(dst) == 0) removed++;
+    }
+    snprintf(path, sizeof(path), "%s/%s", dir, name.c_str());
+    if (remove(path) != 0) { status(RGB(255, 120, 110), "No se pudo borrar la skin."); return; }
+    snprintf(path, sizeof(path), "%s/%.*s.raw", dir, (int)name.size() - 7, name.c_str());
+    remove(path);
+    rescan();
+    if (removed) status(RGB(111, 212, 90), "Skin borrada de McSkin y de Minecraft.");
+    else if (open) status(RGB(111, 212, 90), "Skin borrada de McSkin.");
+    else status(RGB(111, 212, 90), "Skin borrada de McSkin. Si la instalaste, sigue en Minecraft.");
 }
 
 static void draw() {
@@ -124,7 +146,7 @@ static void draw() {
     }
     if (g_status[0]) text(100, 930, g_status, 2, g_statusColor);
     if (plat_jb_status() != 0) text(100, 965, "Aviso: sin acceso a las carpetas de Minecraft.", 2, RGB(255, 120, 110));
-    text(100, 1020, "X: instalar   Cuadrado: quitar de Minecraft", 2, dim);
+    text(100, 1020, "X: instalar   Cuadrado: quitar de Minecraft   Triangulo: borrar skin", 2, dim);
     plat_present();
 }
 
@@ -134,6 +156,7 @@ int main() {
     rescan();
     uint32_t prev = 0;
     int seen = 0;
+    bool confirm = false;  // Triangulo pide pulsarlo dos veces
     for (;;) {
         uint32_t cur = plat_buttons(), p = cur & ~prev;
         prev = cur;
@@ -143,6 +166,13 @@ int main() {
             status(RGB(111, 212, 90), "Skin recibida.");
         }
         int n = (int)g_skins.size();
+        if (confirm && (p & ~BTN_TRIANGLE)) { confirm = false; status(0, ""); }
+        if ((p & BTN_TRIANGLE) && n) {
+            if (confirm) delete_skin();
+            else status(RGB(255, 200, 80), "Pulsa Triangulo otra vez para borrar esta skin.");
+            confirm = !confirm;
+            n = (int)g_skins.size();
+        }
         if ((p & BTN_DOWN) && n) g_sel = (g_sel + 1) % n;
         if ((p & BTN_UP) && n) g_sel = (g_sel + n - 1) % n;
         if (p & BTN_CROSS) apply(true);
