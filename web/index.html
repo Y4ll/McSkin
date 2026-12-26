@@ -3,269 +3,308 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#17251b">
-<title>McSkin | Creador de skins Minecraft</title>
+<title>McSkin - Creador de skins</title>
+
 <style>
-:root {
-  --bg: #101a13;
-  --panel: #1c2b20;
-  --green: #65c84b;
-  --gold: #e9c65c;
-  --text: #f1f5e9;
-  --muted: #a9b8a2;
-  --border: #405b40;
+* {
+  box-sizing: border-box;
 }
-* { box-sizing: border-box; }
+
 body {
   margin: 0;
-  min-height: 100vh;
-  background: #101a13;
-  color: var(--text);
-  font-family: Arial, sans-serif;
+  background: #ffffff;
+  color: #000000;
+  font-family: "Courier New", monospace;
 }
+
 .app {
-  width: 100%;
   max-width: 520px;
   margin: auto;
-  padding: 0 18px 35px;
+  padding: 18px;
+  background: #ffffff;
 }
+
 header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 22px 0;
-  border-bottom: 2px solid var(--border);
+  padding: 20px 0;
+  border-bottom: 2px solid #000000;
 }
-.brand { display: flex; align-items: center; gap: 11px; }
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .logo {
   width: 43px;
   height: 43px;
-  background: #398b35;
-  border: 3px solid #8bd66c;
+  border: 2px solid #000000;
   display: grid;
   place-items: center;
   font-size: 25px;
 }
-.brand-name { font-size: 23px; font-weight: 900; }
-.brand-name span { color: var(--green); }
-.version {
-  background: #283b2b;
-  border: 1px solid var(--border);
-  color: var(--muted);
-  padding: 6px 9px;
-  font-size: 10px;
-  font-weight: bold;
+
+.brand-name {
+  font-size: 24px;
+  font-weight: 900;
 }
-.hero { padding: 29px 0 20px; text-align: center; }
-.eyebrow {
-  color: var(--gold);
+
+.version {
+  border: 1px solid black;
+  padding: 6px;
   font-size: 10px;
-  font-weight: bold;
+}
+
+.hero {
+  padding: 30px 10px;
+  text-align: center;
+}
+
+.eyebrow {
+  font-size: 10px;
   letter-spacing: 2px;
 }
+
 h1 {
-  margin: 10px 0;
   font-size: 36px;
-  font-weight: 1000;
-  text-shadow: 3px 4px 0 #000;
+  margin: 13px 0;
+  font-weight: 900;
 }
-h1 span { color: var(--green); }
+
 .hero p {
-  color: var(--muted);
   font-size: 13px;
   line-height: 1.6;
 }
+
 .section {
-  background: var(--panel);
-  border: 2px solid var(--border);
+  background: #ffffff;
+  border: 2px solid #000000;
   padding: 17px;
   margin-top: 15px;
-  box-shadow: 4px 4px 0 #080e0a;
 }
+
 .section-heading {
   display: flex;
   align-items: center;
   gap: 10px;
   margin-bottom: 15px;
 }
+
 .number {
-  background: #398b35;
-  width: 27px;
-  height: 27px;
+  width: 28px;
+  height: 28px;
+  border: 2px solid black;
   display: grid;
   place-items: center;
-  font-size: 12px;
   font-weight: bold;
 }
+
 h2 {
   font-size: 14px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
   margin: 0;
+  letter-spacing: 1px;
 }
+
 .upload-zone {
   display: block;
-  border: 2px dashed #63865e;
-  background: #142219;
-  padding: 23px 12px;
+  border: 2px dashed black;
+  padding: 25px 12px;
   text-align: center;
   cursor: pointer;
+  background: white;
 }
+
 .upload-icon {
-  width: 54px;
-  height: 54px;
-  background: #2c4930;
-  margin: auto auto 12px;
+  width: 55px;
+  height: 55px;
+  border: 2px solid black;
+  margin: 0 auto 12px;
   display: grid;
   place-items: center;
-  font-size: 27px;
+  font-size: 26px;
 }
-.upload-title { font-size: 14px; font-weight: bold; }
-.upload-subtitle { color: var(--muted); font-size: 11px; margin-top: 7px; }
+
+.upload-title {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.upload-subtitle {
+  font-size: 11px;
+  margin-top: 8px;
+}
+
 input[type="file"] {
   position: absolute;
   width: 1px;
   height: 1px;
   opacity: 0;
 }
+
 .formats {
   display: flex;
   justify-content: center;
   gap: 7px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
+
 .format {
-  font-size: 10px;
-  background: #293b2b;
+  border: 1px solid black;
   padding: 6px 9px;
-  border: 1px solid var(--border);
+  font-size: 10px;
 }
+
 .preview-area {
-  background: #142019;
-  border: 2px solid #344c36;
-  padding: 20px 10px;
+  background: white;
+  border: 1px solid black;
+  padding: 15px;
   text-align: center;
 }
+
 .preview-grid {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 210px;
-  background: #19281e;
+  min-height: 220px;
+  background: white;
 }
+
 canvas {
   width: 192px;
   height: 192px;
   max-width: 100%;
   image-rendering: pixelated;
-  background: #263a2a;
-  border: 3px solid #77916e;
-  box-shadow: 5px 5px 0 #080e0a;
+  border: 2px solid black;
+  background: white;
 }
+
 .preview-caption {
-  margin-top: 14px;
-  color: var(--muted);
   font-size: 11px;
+  margin-top: 14px;
 }
-.preview-caption strong { color: var(--green); }
+
 .field-label {
   display: block;
   font-size: 11px;
+  margin-bottom: 10px;
   font-weight: bold;
-  margin-bottom: 9px;
 }
+
 .text-input {
   width: 100%;
-  padding: 14px;
-  background: #111c14;
-  color: white;
-  border: 2px solid #486346;
-  outline: none;
+  padding: 15px;
+  background: white;
+  color: black;
+  border: 2px solid black;
   border-radius: 0;
+  font-family: inherit;
   font-size: 14px;
+  outline: none;
 }
-.text-input:focus { border-color: var(--green); }
-.text-input::placeholder { color: #748574; }
+
+.text-input::placeholder {
+  color: #666666;
+}
+
+.text-input:focus {
+  border-width: 3px;
+}
+
 .hint {
-  color: var(--muted);
-  font-size: 10px;
-  margin-top: 8px;
   display: flex;
   justify-content: space-between;
+  margin-top: 9px;
+  font-size: 10px;
 }
+
 .info {
+  background: white;
+  padding: 15px;
+  margin-top: 15px;
+  border: 2px solid black;
   display: flex;
   gap: 10px;
-  align-items: flex-start;
-  padding: 12px;
-  background: #283a2a;
-  border-left: 3px solid var(--gold);
-  margin-top: 15px;
 }
+
 .info p {
   font-size: 11px;
-  color: #c6d3bd;
-  line-height: 1.5;
+  line-height: 1.6;
   margin: 0;
 }
-.info strong { color: var(--gold); }
+
 #go {
   width: 100%;
-  padding: 17px 12px;
-  margin-top: 19px;
-  background: var(--green);
-  border: none;
-  border-bottom: 5px solid #347b2d;
-  color: #10200e;
+  padding: 17px;
+  margin-top: 17px;
+  background: white;
+  color: black;
+  border: 2px solid black;
+  font-family: inherit;
   font-size: 14px;
-  font-weight: 1000;
+  font-weight: bold;
   cursor: pointer;
 }
+
 #go:disabled {
-  background: #3a493b;
-  border-bottom-color: #273329;
-  color: #849184;
+  background: #eeeeee;
+  color: #777777;
   cursor: not-allowed;
 }
+
+#go:not(:disabled):active {
+  background: black;
+  color: white;
+}
+
 #t {
-  min-height: 18px;
-  margin: 13px 0 0;
+  padding: 13px;
   text-align: center;
-  color: var(--muted);
   font-size: 11px;
   line-height: 1.5;
+  border: 1px solid black;
+  margin-top: 10px;
 }
+
 footer {
   text-align: center;
-  padding: 26px 0 10px;
-  color: #758575;
+  padding: 22px 0;
   font-size: 10px;
-  line-height: 1.7;
+  line-height: 1.8;
+  border-top: 2px solid black;
+  margin-top: 20px;
 }
-footer span { color: var(--green); font-weight: bold; }
+
 @media (max-width: 360px) {
-  .app { padding-left: 12px; padding-right: 12px; }
-  .section { padding: 13px; }
-  canvas { width: 170px; height: 170px; }
+  .app {
+    padding: 10px;
+  }
+
+  canvas {
+    width: 170px;
+    height: 170px;
+  }
 }
 </style>
 </head>
+
 <body>
 <div class="app">
 
 <header>
   <div class="brand">
     <div class="logo">⛏</div>
-    <div class="brand-name">Mc<span>Skin</span></div>
+    <div class="brand-name">McSkin</div>
   </div>
-  <div class="version">BEDROCK EDITION</div>
+  <div class="version">BEDROCK 1.6</div>
 </header>
 
-<main>
 <section class="hero">
   <div class="eyebrow">◆ TU CREATIVIDAD, TU PERSONAJE ◆</div>
-  <h1>CREA TU <span>SKIN</span></h1>
-  <p>Personaliza tu personaje y prepáralo para llevar tu estilo a Minecraft Bedrock en PS4.</p>
+  <h1>CREA TU SKIN</h1>
+  <p>Personaliza tu personaje para Minecraft Bedrock en PS4.</p>
 </section>
 
 <section class="section">
@@ -276,14 +315,15 @@ footer span { color: var(--green); font-weight: bold; }
 
   <label for="f" class="upload-zone">
     <div class="upload-icon">📁</div>
-    <div class="upload-title">¡Elige tu archivo PNG!</div>
-    <div class="upload-subtitle">Toca aquí para buscar tu skin en el dispositivo</div>
+    <div class="upload-title">ELIGE TU ARCHIVO PNG</div>
+    <div class="upload-subtitle">Toca aquí para buscar tu skin</div>
     <div class="formats">
       <span class="format">PNG</span>
       <span class="format">64 × 64</span>
       <span class="format">128 × 128</span>
     </div>
   </label>
+
   <input type="file" id="f" accept="image/png">
 </section>
 
@@ -292,6 +332,7 @@ footer span { color: var(--green); font-weight: bold; }
     <div class="number">02</div>
     <h2>Vista previa</h2>
   </div>
+
   <div class="preview-area">
     <div class="preview-grid">
       <canvas id="c" width="64" height="64"></canvas>
@@ -306,7 +347,7 @@ footer span { color: var(--green); font-weight: bold; }
     <h2>Imagen del paquete</h2>
   </div>
   <label for="ic" class="upload-zone">
-    <div class="upload-title">Elegir imagen (opcional)</div>
+    <div class="upload-title">ELEGIR IMAGEN (OPCIONAL)</div>
     <div class="upload-subtitle">Si no eliges una, se usa tu skin</div>
   </label>
   <input type="file" id="ic" accept="image/*">
@@ -318,28 +359,40 @@ footer span { color: var(--green); font-weight: bold; }
     <div class="number">03</div>
     <h2>Nombre de tu skin</h2>
   </div>
-  <label class="field-label" for="n">Nombre del personaje</label>
-  <input class="text-input" type="text" id="n"
-    maxlength="30" placeholder="Ej. GuerreroLegendario">
+
+  <label class="field-label" for="n">NOMBRE DEL PERSONAJE</label>
+
+  <input
+    class="text-input"
+    type="text"
+    id="n"
+    maxlength="30"
+    placeholder="Ej. GuerreroLegendario"
+  >
+
   <div class="hint">
-    <span>Elige un nombre único</span>
+    <span>Elige un nombre</span>
     <span>Máximo 30 caracteres</span>
   </div>
 </section>
 
 <div class="info">
-  <div class="info-icon">💡</div>
-  <p><strong>¡Dato importante!</strong><br>
-  Utiliza una skin PNG compatible de 64 × 64 o 128 × 128 píxeles. La preparación del paquete para Bedrock debe respetar el formato de importación de Minecraft.</p>
+  <div>ⓘ</div>
+  <p>
+    <strong>¡IMPORTANTE!</strong><br>
+    Utiliza una skin PNG compatible de 64 × 64 o 128 × 128 píxeles.
+  </p>
 </div>
 
-<button id="go" disabled>⚒ CREAR PAQUETE</button>
-<p id="t" aria-live="polite">Selecciona una skin y escribe su nombre para comenzar.</p>
-</main>
+<button id="go" disabled>✕ CREAR PAQUETE</button>
+
+<p id="t">
+  Selecciona una skin y escribe su nombre para comenzar.
+</p>
 
 <footer>
-  <span>McSkin</span> · Hecho para los amantes de Minecraft<br>
-  Personaliza. Crea. Construye. 🌱
+  McSkin · MINECRAFT BEDROCK<br>
+  PERSONALIZA · CREA · CONSTRUYE
 </footer>
 
 </div>
@@ -425,15 +478,17 @@ $('ic').onchange=function(){
   img.src=URL.createObjectURL(file)
 };
 
-// Vista previa para la PS4: el PNG a la izquierda y el personaje de frente a la derecha (RGB crudo 512x256)
+// Vista previa para la PS4: el personaje de frente (izquierda) y de espalda (derecha), RGB crudo 512x256
 function preview(){
   var src=$('c'),k=src.width/64,c=document.createElement('canvas');c.width=512;c.height=256;
   var g=c.getContext('2d');g.fillStyle='#262a33';g.fillRect(0,0,512,256);g.imageSmoothingEnabled=false;
-  g.drawImage(src,0,0,256,256);
   var slim=src.getContext('2d').getImageData(54*k,20*k,1,1).data[3]===0,a=slim?3:4;
-  function part(sx,sy,w,h,x,y){g.drawImage(src,sx*k,sy*k,w*k,h*k,320+x*8,y*8,w*8,h*8)}
-  [[8,8,8,8,4,0],[20,20,8,12,4,8],[44,20,a,12,4-a,8],[36,52,a,12,12,8],[4,20,4,12,4,20],[20,52,4,12,8,20],
-   [40,8,8,8,4,0],[20,36,8,12,4,8],[44,36,a,12,4-a,8],[52,52,a,12,12,8],[4,36,4,12,4,20],[4,52,4,12,8,20]].forEach(function(p){part.apply(null,p)});
+  // [x,y en la skin, ancho, alto, x,y en el personaje]; primero la base y despues la capa exterior
+  function view(ox,parts){parts.forEach(function(p){g.drawImage(src,p[0]*k,p[1]*k,p[2]*k,p[3]*k,ox+p[4]*8,p[5]*8,p[2]*8,p[3]*8)})}
+  view(64,[[8,8,8,8,4,0],[20,20,8,12,4,8],[44,20,a,12,4-a,8],[36,52,a,12,12,8],[4,20,4,12,4,20],[20,52,4,12,8,20],
+    [40,8,8,8,4,0],[20,36,8,12,4,8],[44,36,a,12,4-a,8],[52,52,a,12,12,8],[4,36,4,12,4,20],[4,52,4,12,8,20]]);
+  view(320,[[24,8,8,8,4,0],[32,20,8,12,4,8],[48+a,20,a,12,12,8],[40+a,52,a,12,4-a,8],[12,20,4,12,8,20],[28,52,4,12,4,20],
+    [56,8,8,8,4,0],[32,36,8,12,4,8],[48+a,36,a,12,12,8],[56+a,52,a,12,4-a,8],[12,36,4,12,8,20],[12,52,4,12,4,20]]);
   var d=g.getImageData(0,0,512,256).data,o=new Uint8Array(512*256*3);
   for(var i=0,j=0;i<d.length;i+=4){o[j++]=d[i];o[j++]=d[i+1];o[j++]=d[i+2]}
   return o
