@@ -13,6 +13,8 @@ Basada en [McStore](https://github.com/Y4ll/Store-Mods-Ps4) por Y4ll.
 5. En Minecraft activa el paquete en Ajustes > Recursos globales (quiza haya que reiniciar el juego).
 6. En el Vestidor usa Steve o Alex, segun los brazos de tu skin.
 
+**L3** busca una versión nueva y la descarga a `/data/pkg`.
+
 **Cuadrado** quita el paquete de Minecraft. **Triángulo** (dos veces) borra la skin de la app.
 
 Tras instalar, cierra Minecraft y ábrelo de nuevo para ver el paquete.

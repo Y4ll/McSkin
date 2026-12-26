@@ -7,6 +7,7 @@
 #include "gfx.h"
 #include "mcpath.h"
 #include "server.h"
+#include "update.h"
 
 static std::vector<std::string> g_skins;
 static int g_sel = 0;
@@ -125,6 +126,7 @@ static void draw() {
     gfx_begin();
     fill(0, 0, SCREEN_W, SCREEN_H, bg);
     text(100, 60, "McSkin", 6, green);
+    text(400, 110, "version " APP_VERSION, 2, dim);
     char s[200];
     if (g_port) snprintf(s, sizeof(s), "En el telefono abre:  http://%s:%d", g_ip, (int)g_port);
     else snprintf(s, sizeof(s), "Abriendo el servidor...");
@@ -145,8 +147,12 @@ static void draw() {
         else text(1280, 320, "Sin vista previa", 3, dim);
     }
     if (g_status[0]) text(100, 930, g_status, 2, g_statusColor);
+    {
+        std::lock_guard<std::mutex> lk(g_updMx);
+        if (g_updMsg[0]) text(100, 895, g_updMsg, 2, RGB(255, 200, 80));
+    }
     if (plat_jb_status() != 0) text(100, 965, "Aviso: sin acceso a las carpetas de Minecraft.", 2, RGB(255, 120, 110));
-    text(100, 1020, "X: instalar   Cuadrado: quitar de Minecraft   Triangulo: borrar skin", 2, dim);
+    text(100, 1020, "X: instalar   Cuadrado: quitar de Minecraft   Triangulo: borrar skin   L3: actualizar", 2, dim);
     plat_present();
 }
 
@@ -154,6 +160,7 @@ int main() {
     if (!plat_init()) return 1;
     server_start();
     rescan();
+    upd_start(true);
     uint32_t prev = 0;
     int seen = 0;
     bool confirm = false;  // Triangulo pide pulsarlo dos veces
@@ -175,6 +182,7 @@ int main() {
         }
         if ((p & BTN_DOWN) && n) g_sel = (g_sel + 1) % n;
         if ((p & BTN_UP) && n) g_sel = (g_sel + n - 1) % n;
+        if (p & BTN_L3) upd_start(false);
         if (p & BTN_CROSS) apply(true);
         if (p & BTN_SQUARE) apply(false);
         draw();

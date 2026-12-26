@@ -5,6 +5,10 @@
 #include <orbis/VideoOut.h>
 #include <orbis/Pad.h>
 #include <orbis/UserService.h>
+#include <orbis/Http.h>
+#include <orbis/Ssl.h>
+#include <orbis/Net.h>
+#include <orbis/Sysmodule.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -21,6 +25,115 @@ static uint32_t *g_fb[2];
 static int g_cur = 0;
 static int g_frame = 0;
 static int g_pad = -1;
+
+// ---------- red / HTTPS (mismos pasos que el ejemplo net_http de OpenOrbis) ----------
+#define NET_POOLSIZE (4 * 1024)
+// Memoria de SSL/HTTP: el error 0x809517D5 es SCE_SSL_ERROR_OUT_OF_MEMORY (la pool de SSL se queda corta cuando hay
+// varias conexiones HTTPS a la vez: catalogo, miniaturas y descargas). Pools mas grandes que las del ejemplo.
+#undef SSL_POOLSIZE
+#define SSL_POOLSIZE (2 * 1024 * 1024)
+#undef LIBHTTP_POOLSIZE
+#define LIBHTTP_POOLSIZE (2 * 1024 * 1024)
+static int g_netMem = 0, g_httpCtx = 0, g_sslCtx = 0;
+static bool g_httpOk = false;
+
+static int skip_ssl_callback(int, unsigned int, void *const[], int, void *) {
+    return 1;  // aceptar el certificado (la PS4 trae autoridades antiguas)
+}
+
+static bool https_init() {
+    if (sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_NET) < 0) return false;
+    if (sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_HTTP) < 0) return false;
+    if (sceSysmoduleLoadModuleInternal(ORBIS_SYSMODULE_INTERNAL_SSL) < 0) return false;
+    sceNetInit();
+    int r = sceNetPoolCreate("mcskinNet", NET_POOLSIZE, 0);
+    if (r < 0) return false;
+    g_netMem = r;
+    r = sceSslInit(SSL_POOLSIZE);
+    if (r < 0) return false;
+    g_sslCtx = r;
+    r = sceHttpInit(g_netMem, g_sslCtx, LIBHTTP_POOLSIZE);
+    if (r < 0) return false;
+    g_httpCtx = r;
+    return true;
+}
+
+struct HttpIds {
+    int tpl = 0, conn = 0, req = 0;
+    ~HttpIds() {
+        if (req > 0) sceHttpDeleteRequest(req);
+        if (conn > 0) sceHttpDeleteConnection(conn);
+        if (tpl > 0) sceHttpDeleteTemplate(tpl);
+    }
+};
+
+int plat_https_get(const char *url, char **out_buf, long *out_len, long max_len,
+                   FILE *fp, PlatProgressCb cb, void *ctx, char *err, size_t errcap) {
+    if (!g_httpOk) { snprintf(err, errcap, "no se pudo iniciar la red HTTPS"); return -1; }
+
+    HttpIds h;
+    h.tpl = sceHttpCreateTemplate(g_httpCtx, "Mozilla/5.0 (PLAYSTATION 4; 1.00)", ORBIS_HTTP_VERSION_1_1, 1);
+    if (h.tpl < 0) { snprintf(err, errcap, "HTTP: plantilla 0x%08X", (unsigned)h.tpl); h.tpl = 0; return -1; }
+    sceHttpsSetSslCallback(h.tpl, skip_ssl_callback, NULL);
+    sceHttpSetResolveTimeOut(h.tpl, 15 * 1000 * 1000);
+    sceHttpSetConnectTimeOut(h.tpl, 15 * 1000 * 1000);
+
+    h.conn = sceHttpCreateConnectionWithURL(h.tpl, url, 1);
+    if (h.conn < 0) { snprintf(err, errcap, "no se pudo conectar (0x%08X)", (unsigned)h.conn); h.conn = 0; return -1; }
+    h.req = sceHttpCreateRequestWithURL(h.conn, ORBIS_METHOD_GET, url, 0);
+    if (h.req < 0) { snprintf(err, errcap, "peticion invalida (0x%08X)", (unsigned)h.req); h.req = 0; return -1; }
+
+    int r = sceHttpSendRequest(h.req, NULL, 0);
+    if (r < 0) { snprintf(err, errcap, "sin respuesta (0x%08X): revisa tu internet", (unsigned)r); return -1; }
+
+    int32_t status = 0;
+    if (sceHttpGetStatusCode(h.req, &status) < 0) { snprintf(err, errcap, "respuesta HTTP invalida"); return -1; }
+    if (status != 200) { snprintf(err, errcap, "el servidor respondio HTTP %d", (int)status); return status; }
+
+    long total = -1;
+    int lenType = 0;
+    uint64_t lenVal = 0;
+    if (sceHttpGetResponseContentLength(h.req, &lenType, &lenVal) >= 0 && lenType == ORBIS_HTTP_CONTENTLEN_EXIST)
+        total = (long)lenVal;
+
+    char *buf = NULL;
+    long got = 0;
+    if (out_buf) {
+        buf = (char *)malloc((size_t)max_len + 1);
+        if (!buf) { snprintf(err, errcap, "sin memoria"); return -1; }
+    }
+    char *chunk = (char *)malloc(64 * 1024);
+    if (!chunk) { free(buf); snprintf(err, errcap, "sin memoria"); return -1; }
+
+    bool ok = true;
+    long last_cb = 0;
+    for (;;) {
+        int n = sceHttpReadData(h.req, chunk, 64 * 1024);
+        if (n < 0) { snprintf(err, errcap, "conexion interrumpida (0x%08X)", (unsigned)n); ok = false; break; }
+        if (n == 0) break;
+        if (buf) {
+            if (got + n > max_len) { snprintf(err, errcap, "respuesta demasiado grande"); ok = false; break; }
+            memcpy(buf + got, chunk, (size_t)n);
+        } else if (fwrite(chunk, 1, (size_t)n, fp) != (size_t)n) {
+            snprintf(err, errcap, "error al escribir el archivo (disco lleno?)");
+            ok = false;
+            break;
+        }
+        got += n;
+        if (cb && (got - last_cb >= 32768 || (total >= 0 && got >= total))) {
+            last_cb = got;
+            if (!cb(got, total, ctx)) { snprintf(err, errcap, "descarga cancelada"); ok = false; break; }
+        }
+    }
+    free(chunk);
+    if (ok && total >= 0 && got < total) {
+        snprintf(err, errcap, "descarga incompleta (%ld de %ld bytes)", got, total);
+        ok = false;
+    }
+    if (!ok) { free(buf); return -1; }
+    if (out_buf) { buf[got] = 0; *out_buf = buf; *out_len = got; }
+    return 200;
+}
 
 // Salir del sandbox de la app para poder leer /app_tmp (donde Minecraft monta sus datos).
 // Mismo metodo que Homebrew Store (LightningMods/PS4-Store, GPLv3): se carga Media/jb.prx y se llama jailbreak_me().
@@ -59,6 +172,8 @@ bool plat_init() {
     void *addrs[2] = {g_fb[0], g_fb[1]};
     if (sceVideoOutRegisterBuffers(g_video, 0, addrs, 2, &attr) != 0) return false;
     sceVideoOutSetFlipRate(g_video, 0);
+
+    g_httpOk = https_init();  // si falla, solo no habra actualizaciones
 
     // Mando del usuario principal.
     if (scePadInit() != 0) return false;

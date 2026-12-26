@@ -35,6 +35,10 @@ uint64_t plat_ms();
 const char *plat_data_dir();      // /data/mcskin
 const char *plat_apptmp_dir();    // carpeta donde Minecraft monta sus datos mientras esta abierto (/app_tmp)
 int plat_jb_status();             // 0 = ok
+// HTTPS GET: a memoria (out_buf, hasta max_len) o a archivo (fp). Devuelve 200, otro codigo HTTP o -1 (texto en err).
+typedef bool (*PlatProgressCb)(long done, long total, void *ctx);
+int plat_https_get(const char *url, char **out_buf, long *out_len, long max_len,
+                   FILE *fp, PlatProgressCb cb, void *ctx, char *err, size_t errcap);
 bool plat_stat(const char *path, bool *isDir, long *size);
 typedef void (*PlatDirCb)(const char *name, void *ctx);
 bool plat_listdir(const char *path, PlatDirCb cb, void *ctx);

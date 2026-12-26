@@ -8,7 +8,7 @@ VERSION     := 1.00
 TITLE_ID    := MCSK00001
 CONTENT_ID  := IV0000-MCSK00001_00-MCSKIN0000000000
 
-LIBS        := -lc -lkernel -lc++ -lSceVideoOut -lScePad -lSceUserService -lSceNet
+LIBS        := -lc -lkernel -lc++ -lSceVideoOut -lScePad -lSceUserService -lSceNet -lSceSsl -lSceHttp -lSceSysmodule
 EXTRAFLAGS  := -O2 -DAPP_VERSION='"$(VERSION)"'
 
 TOOLCHAIN   := $(OO_PS4_TOOLCHAIN)

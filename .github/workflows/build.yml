@@ -2,7 +2,7 @@ name: Build PKG
 on:
   push:
     branches: [main]
-    paths-ignore: ["McSkin.pkg", "**.md"]
+    paths-ignore: ["McSkin.pkg", "app_update.json", "**.md"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -30,7 +30,7 @@ jobs:
       - name: Compilar PKG
         run: |
           python3 tools/embed_web.py
-          make -C app
+          make -C app VERSION="1.${{ github.run_number }}"
       - uses: actions/upload-artifact@v4
         with:
           name: McSkin-PKG
@@ -39,9 +39,10 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           cp app/*.pkg McSkin.pkg
+          printf '[{"name": "1.%s", "url": "McSkin.pkg", "size": %s}]\n' "${{ github.run_number }}" "$(stat -c %s McSkin.pkg)" > app_update.json
           git config user.name "McSkin build"
           git config user.email "actions@users.noreply.github.com"
-          git add McSkin.pkg
+          git add McSkin.pkg app_update.json
           git commit -m "PKG (automatico)" || exit 0
           git pull --rebase origin main || true
           git push origin HEAD:main
